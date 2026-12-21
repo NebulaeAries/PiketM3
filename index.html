@@ -43,7 +43,34 @@ h1{font-size:clamp(30px,6vw,46px);font-weight:800;margin:0 0 6px;letter-spacing:
 .tile[data-n="Fabian"]{color:#3a2c00}
 .tile:hover{transform:translateY(-2px) scale(1.03);filter:brightness(1.06);z-index:1}
 .tile:focus-visible{outline:3px solid var(--navy);outline-offset:1px}
-.tile.today{box-shadow:inset 0 0 0 3px var(--navy)}
+.tile.today{transform:scale(1.07);z-index:2;font-size:17px;animation:glow 1.8s ease-in-out infinite}
+.tile.today:hover{transform:scale(1.1)}
+.tile[data-s]::before{position:absolute;top:2px;left:5px;font-size:11px;font-weight:800;line-height:1}
+.tile[data-s="selesai"]::before{content:"✓";opacity:.9}
+.tile[data-s="kotor"]::before{content:"⚠"}
+.tile[data-s="absen"]::before{content:"✗";font-size:13px}
+.tile[data-s="kotor"]{box-shadow:inset 0 -5px 0 #d64545}
+.tile[data-s="absen"]{filter:grayscale(.85);opacity:.6;text-decoration:line-through}
+body.check .tile{cursor:pointer;outline:2px dashed var(--navy);outline-offset:-4px}
+.chkh{display:none;margin-top:10px;font-weight:700}
+body.check .chkh{display:block}
+button.act{background:var(--navy);color:var(--bg)}
+.tb{background:var(--card);border-radius:14px;padding:14px;margin-bottom:24px;box-shadow:5px 6px 0 var(--shadow);animation:rise .6s .15s both}
+.tbh{font-weight:800;font-size:16px;margin-bottom:10px}
+.tbr{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.tp{border-radius:12px;padding:14px;color:#fff;display:flex;flex-direction:column;gap:6px;animation:float 2.8s ease-in-out infinite alternate;animation-delay:var(--d)}
+.tp.dk{color:#3a2c00}
+.tp b{font-size:clamp(26px,5vw,34px);font-weight:800;line-height:1}
+.tps{font-size:13px;font-weight:700}
+.sbs{display:flex;gap:6px}
+.sb{padding:4px 14px;border-radius:8px;background:#fff3;border:2px solid currentColor;color:inherit;font-size:15px}
+.sb.on{background:#fff;color:#16365a;border-color:#fff}
+.tbn{font-size:12px;color:var(--mute);margin-top:10px}
+.stb{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.stb button.on{background:var(--navy);color:var(--bg)}
+@keyframes glow{0%,100%{box-shadow:0 0 0 3px var(--navy),0 0 0 0 #ffd34d00}50%{box-shadow:0 0 0 3px var(--navy),0 0 18px 7px #ffd34daa}}
+@keyframes float{from{transform:translateY(0)}to{transform:translateY(-4px)}}
+
 .tile.sw::after{content:"↔";position:absolute;top:3px;right:5px;font-size:10px;opacity:.85}
 .tile.src{opacity:.3;transform:scale(.94)}
 .tile.ok{transform:scale(1.1);filter:brightness(1.12);box-shadow:0 0 0 3px var(--navy);z-index:3}
@@ -65,6 +92,13 @@ button:active{transform:scale(.97)}
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,30px);opacity:0;pointer-events:none;background:var(--navy);color:var(--bg);padding:10px 14px;border-radius:12px;display:flex;gap:12px;align-items:center;font-weight:700;transition:.3s cubic-bezier(.2,1.4,.4,1);z-index:100;max-width:92vw}
 #toast.on{transform:translate(-50%,0);opacity:1;pointer-events:auto}
 #toast button{background:transparent;color:inherit;border-color:currentColor;padding:3px 10px}
+#pwm,#stm{position:fixed;inset:0;background:#0008;display:none;align-items:center;justify-content:center;z-index:120;padding:16px}
+#pwm.on,#stm.on{display:flex;animation:rise .25s both}
+.pwb{background:var(--card);border-radius:14px;padding:18px;box-shadow:5px 6px 0 var(--shadow);width:min(340px,100%)}
+.pwb h2{margin:0 0 4px;font-size:18px}.pwb p{margin:0 0 10px;color:var(--mute);font-size:13px}
+.pwb input{width:100%;box-sizing:border-box;font:inherit;padding:9px 10px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--navy)}
+.pwb .r{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+#pwe{color:#d64545;font-size:13px;min-height:16px;margin-top:6px}
 @keyframes drop{from{transform:translateY(-70px) rotate(-7deg);opacity:0}60%{transform:rotate(2deg);opacity:1}to{transform:none;opacity:1}}
 @keyframes tin{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
 @keyframes rise{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
@@ -78,17 +112,24 @@ button:active{transform:scale(.97)}
 <main>
 <h1>Jadwal Piket Kantor</h1>
 <p class="sub">Rotasi 5 minggu. Setelah Minggu 5, kembali ke Minggu 1.</p>
+<div id="today"></div>
 <div class="board"><div class="sheet intro" id="sheet"></div></div>
-<p class="hint">Berhalangan? Tarik namamu ke nama teman untuk tukar jadwal (di HP: tahan sebentar, lalu tarik). Bisa juga ketuk dua nama. Lalu kabari yang lain.</p>
+<p class="hint">Berhalangan? Tarik namamu ke nama teman untuk tukar jadwal (di HP: tahan sebentar, lalu tarik). Bisa juga ketuk dua nama. Lalu kabari yang lain. Melihat jadwal bebas, tapi mengubahnya butuh password.</p>
+<div class="chkh">Mode cek nyala: ketuk satu nama untuk menandai selesai, tidak bersih, atau tidak piket (butuh password).</div>
 <div class="chg" id="chg"></div>
 <div class="bar">
-  <button id="prev">‹ Mundur</button><button id="now">Hari ini</button><button id="next">Maju ›</button>
+  <button id="prev">‹ Mundur</button><button id="now">Hari ini</button><button id="next">Maju ›</button><button id="chk">Mode cek: mati</button>
   <label class="sp">Minggu ini = Minggu ke-
     <select id="anchor"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
   <button id="rall">Kembalikan semua tukaran</button>
 </div>
 <div id="st">Memuat…</div>
 </main>
+<div id="stm"><div class="pwb"><h2 id="stt"></h2><p>Pilih hasil piket. Kalau tidak diisi, otomatis dianggap selesai.</p>
+<div class="stb" id="stb"></div><div class="r"><button id="stx">Batal</button></div></div></div>
+<div id="pwm"><div class="pwb"><h2>Password diperlukan</h2><p>Masukkan password untuk mengubah jadwal.</p>
+<input id="pwi" type="password" autocomplete="current-password" placeholder="Password"><div id="pwe"></div>
+<div class="r"><button id="pwno">Batal</button><button id="pwok">Masuk</button></div></div></div>
 <div id="toast"><span id="tmsg"></span><button id="tund" hidden>Urungkan</button></div>
 <script>
 const P=["Tasya","Pia","Ardi","Fabian","Rafi"],DAYS=["Senin","Selasa","Rabu","Kamis","Jumat"],TRASH=[1,0,1,0,1];
@@ -116,12 +157,36 @@ const ONLINE=!!(SUPABASE_URL&&SUPABASE_KEY);
 const rest=async(path,opt={})=>{
   const r=await fetch(SUPABASE_URL+"/rest/v1/"+path,{...opt,headers:{apikey:SUPABASE_KEY,...(SUPABASE_KEY.startsWith("sb_")?{}:{Authorization:"Bearer "+SUPABASE_KEY}),"Content-Type":"application/json",...(opt.headers||{})}});
   const t=await r.text();if(!r.ok)throw new Error(r.status+" "+t.slice(0,120));return t?JSON.parse(t):null};
-const UP={Prefer:"resolution=merge-duplicates,return=minimal"};
+let PW=null;try{PW=localStorage.getItem("piket_pw")}catch(_){}
+const call=(fn,body)=>rest("rpc/"+fn,{method:"POST",body:JSON.stringify(body)});
 const api={
-  put:(k,names)=>rest("overrides?on_conflict=date",{method:"POST",headers:UP,body:JSON.stringify({date:k,names})}),
-  del:k=>rest("overrides?date=eq."+k,{method:"DELETE"}),
-  cfg:c=>rest("config?on_conflict=id",{method:"POST",headers:UP,body:JSON.stringify({id:1,anchor_monday:c.anchorMonday,anchor_week:c.anchorWeek})})};
-let busy=0;
+  verify:pw=>call("verify_pw",{pw}),
+  put:(k,names)=>call("set_override",{pw:PW,d:k,n:names}),
+  del:k=>call("del_override",{pw:PW,d:k}),
+  status:(k,n,v)=>call("set_status",{pw:PW,d:k,n,s:v}),
+  cfg:c=>call("set_config",{pw:PW,mon:c.anchorMonday,wk:c.anchorWeek})};
+let pwAsk=null;
+function ensurePw(){
+  if(!ONLINE||PW)return Promise.resolve(true);
+  if(pwAsk)return pwAsk;
+  pwAsk=new Promise(res=>{
+    const m=$("pwm"),i=$("pwi"),e=$("pwe"),ok=$("pwok");
+    m.classList.add("on");e.textContent="";i.value="";setTimeout(()=>i.focus(),60);
+    const done=v=>{m.classList.remove("on");pwAsk=null;res(v)};
+    ok.onclick=async()=>{
+      const v=i.value;if(!v)return;ok.disabled=true;
+      try{
+        if(await api.verify(v)){PW=v;try{localStorage.setItem("piket_pw",v)}catch(_){}done(true)}
+        else{e.textContent="Password salah";i.select()}
+      }catch(x){e.textContent="Gagal memeriksa: "+x.message}
+      ok.disabled=false};
+    $("pwno").onclick=()=>done(false);
+    i.onkeydown=ev=>{if(ev.key==="Enter")ok.click();if(ev.key==="Escape")done(false)};
+  });
+  return pwAsk;
+}
+const badPw=e=>/password salah|403/.test(e.message)&&(PW=null,(()=>{try{localStorage.removeItem("piket_pw")}catch(_){}})(),toast("Password salah atau sudah diganti"),true);
+let busy=0,sts={},stOK=!ONLINE,checkMode=false;
 let off=0,ov={},cfg={anchorMonday:DEFAULT_ANCHOR,anchorWeek:1},sel=null,pops=new Set(),prev=null,tt=null,first=true,pendingRender=false;
 const todayK=iso(new Date()),thisMon=monOf(new Date());
 const widx=m=>{const a=monOf(pd(cfg.anchorMonday));return(((cfg.anchorWeek-1+Math.round((m-a)/604800000))%5)+5)%5};
@@ -129,12 +194,13 @@ const baseOf=k=>{const d=pd(k);return S[widx(monOf(d))][(d.getDay()+6)%7]};
 const namesOn=k=>ov[k]?ov[k].names:baseOf(k);
 
 async function setDay(k,arr){
+  if(ONLINE&&!(await ensurePw()))return false;
   const same=arr.join()===baseOf(k).join(),old=ov[k];
   same?delete ov[k]:ov[k]={names:arr};render();
-  if(!ONLINE)return;
+  if(!ONLINE)return true;
   busy++;
-  try{await(same?api.del(k):api.put(k,arr))}
-  catch(e){old?ov[k]=old:delete ov[k];render();$("st").textContent="Gagal menyimpan: "+e.message}
+  try{await(same?api.del(k):api.put(k,arr));return true}
+  catch(e){old?ov[k]=old:delete ov[k];render();if(!badPw(e))$("st").textContent="Gagal menyimpan: "+e.message;return false}
   finally{busy--}
 }
 function toast(m,undo){
@@ -154,15 +220,20 @@ function check(a,b){
   return{ok:true};
 }
 async function swap(a,b){
+  if(!(await ensurePw())){sel=null;render();return}
   const pa=namesOn(a.k),pb=namesOn(b.k);
   prev={[a.k]:pa.slice(),[b.k]:pb.slice()};
   pops.add(a.k+"|"+b.n);pops.add(b.k+"|"+a.n);setTimeout(()=>pops.clear(),900);
   sel=null;
-  await setDay(a.k,pa.map(n=>n===a.n?b.n:n));
-  await setDay(b.k,pb.map(n=>n===b.n?a.n:n));
+  if(!(await setDay(a.k,pa.map(n=>n===a.n?b.n:n))))return;
+  if(!(await setDay(b.k,pb.map(n=>n===b.n?a.n:n))))return;
   toast(a.n+" ↔ "+b.n+" ditukar",true);
 }
-function tapTile(t){
+async function tapTile(t){
+  if(checkMode){
+    if(!stOK){toast("Fitur penilaian belum aktif di Supabase");return}
+    if(!(await ensurePw()))return;
+    openStatus(t.dataset.k,t.dataset.n);return}
   const x={k:t.dataset.k,n:t.dataset.n};
   if(!sel){sel=x;render();return}
   if(sel.k===x.k&&sel.n===x.n){sel=null;render();return}
@@ -197,7 +268,7 @@ function render(){
       namesOn(k).forEach(n=>{
         const id=k+"|"+n;
         const t=el("div","tile p-"+n+(base.includes(n)?"":" sw")+(k===todayK?" today":"")+(pops.has(id)?" pop":"")+(sel&&sel.k===k&&sel.n===n?" sel":""),n);
-        t.dataset.k=k;t.dataset.n=n;t.tabIndex=0;t.setAttribute("role","button");
+        t.dataset.k=k;t.dataset.n=n;{const sv=statusOf(k,n);if(sv)t.dataset.s=sv}t.tabIndex=0;t.setAttribute("role","button");
         t.setAttribute("aria-label",n+", "+DAYS[d]+" "+fmt(date));
         t.style.background="var(--"+n+")";t.style.setProperty("--r",r.k);
         rw.append(t)});
@@ -212,7 +283,53 @@ function render(){
     chg.append(el("span",null,DAYS[(d.getDay()+6)%7].slice(0,3)+" "+fmt(d)+": "+out.join(", ")+" → "+inn.join(", ")));
   });
   $("anchor").value=String(widx(thisMon)+1);
+  renderToday();
   if(first){setTimeout(()=>sh.classList.remove("intro"),1800);first=false}
+}
+
+const STL={selesai:"✓ Selesai",kotor:"⚠ Tidak bersih",absen:"✗ Tidak piket"};
+const statusOf=(k,n)=>sts[k+"|"+n]||(k<todayK?"selesai":"");
+async function setStatus(k,n,v){
+  if(ONLINE&&!(await ensurePw()))return;
+  const key=k+"|"+n,old=sts[key];
+  v?sts[key]=v:delete sts[key];render();
+  if(!ONLINE)return;
+  busy++;
+  try{await api.status(k,n,v)}
+  catch(e){old?sts[key]=old:delete sts[key];render();if(!badPw(e))$("st").textContent="Gagal menyimpan penilaian: "+e.message}
+  finally{busy--}
+}
+function openStatus(k,n){
+  const d=pd(k),cur=sts[k+"|"+n]||"",box=$("stb");
+  $("stt").textContent=n+" · "+DAYS[(d.getDay()+6)%7]+" "+fmt(d);box.replaceChildren();
+  [["selesai",STL.selesai],["kotor",STL.kotor],["absen",STL.absen],["","Kosongkan (otomatis selesai)"]].forEach(([v,tx])=>{
+    const b=el("button",v===cur?"on":"",tx);b.onclick=()=>{$("stm").classList.remove("on");setStatus(k,n,v)};box.append(b)});
+  $("stm").classList.add("on");
+}
+$("stx").onclick=()=>$("stm").classList.remove("on");
+$("chk").onclick=()=>{checkMode=!checkMode;sel=null;document.body.classList.toggle("check",checkMode);
+  $("chk").textContent="Mode cek: "+(checkMode?"nyala":"mati");$("chk").classList.toggle("act",checkMode);render()};
+function renderToday(){
+  const box=$("today");box.replaceChildren();
+  const now=new Date(),dow=(now.getDay()+6)%7,isToday=dow<5;
+  let d=new Date(now.getFullYear(),now.getMonth(),now.getDate());if(!isToday)d=add(d,7-dow);
+  const k=iso(d),di=(d.getDay()+6)%7,wrap=el("div","tb"),row=el("div","tbr");
+  wrap.append(el("div","tbh",(isToday?"Piket hari ini":"Piket berikutnya")+" · "+DAYS[di]+" "+fmt(d)+(TRASH[di]?" · + buang sampah":"")));
+  namesOn(k).forEach((n,i)=>{
+    const c=el("div","tp"+(n==="Fabian"?" dk":"")),sv=statusOf(k,n);
+    c.style.background="var(--"+n+")";c.style.setProperty("--d",(i*.5)+"s");
+    c.append(el("b",null,n));
+    if(isToday)c.append(el("span","tps",STL[sv]||"Belum dicek · otomatis selesai"));
+    if(isToday&&stOK){
+      const bs=el("div","sbs");
+      [["selesai","✓","Selesai"],["kotor","⚠","Tidak bersih"],["absen","✗","Tidak piket"]].forEach(([v,ic,tx])=>{
+        const b=el("button","sb"+(sts[k+"|"+n]===v?" on":""),ic);b.title=tx;b.setAttribute("aria-label",tx+": "+n);
+        b.onclick=()=>setStatus(k,n,sts[k+"|"+n]===v?"":v);bs.append(b)});
+      c.append(bs)}
+    row.append(c)});
+  wrap.append(row);
+  if(isToday)wrap.append(el("div","tbn",stOK?"Tombol ✓ ⚠ ✗ khusus pemegang password. Kalau tidak diisi, otomatis dianggap selesai.":"Fitur penilaian belum aktif di Supabase."));
+  box.append(wrap);
 }
 
 /* drag & drop (pointer events, works on touch with press-and-hold) */
@@ -234,7 +351,7 @@ window.addEventListener("pointermove",e=>{
   else if(d>5)startDrag(e.clientX,e.clientY);
 });
 function startDrag(x,y){
-  if(!pend)return;const t=pend.t,r=t.getBoundingClientRect();
+  if(!pend||checkMode)return;const t=pend.t,r=t.getBoundingClientRect();
   const g=t.cloneNode(true);g.className="tile ghost";g.style.width=r.width+"px";g.style.height=r.height+"px";
   g.style.background=t.style.background;document.body.append(g);
   drag={t,g,w:r.width,h:r.height,over:null,moved:false,sx:x,sy:y};
@@ -272,15 +389,17 @@ $("prev").onclick=()=>{off--;sel=null;render()};
 $("next").onclick=()=>{off++;sel=null;render()};
 $("now").onclick=()=>{off=0;sel=null;render()};
 $("anchor").onchange=async e=>{
-  const c={anchorMonday:iso(thisMon),anchorWeek:+e.target.value};
-  const old=cfg;cfg=c;render();
-  if(ONLINE)try{await api.cfg(c)}catch(x){cfg=old;render();$("st").textContent="Gagal menyimpan pengaturan."}
+  const c={anchorMonday:iso(thisMon),anchorWeek:+e.target.value},old=cfg;
+  if(ONLINE&&!(await ensurePw())){render();return}
+  cfg=c;render();
+  if(ONLINE)try{await api.cfg(c)}catch(x){cfg=old;render();if(!badPw(x))$("st").textContent="Gagal menyimpan pengaturan."}
 };
 let armed=null;
 $("rall").onclick=async()=>{
   const b=$("rall");
   if(!armed){b.textContent="Yakin? Ketuk lagi";armed=setTimeout(()=>{armed=null;b.textContent="Kembalikan semua tukaran"},3000);return}
   clearTimeout(armed);armed=null;b.textContent="Kembalikan semua tukaran";
+  if(!(await ensurePw()))return;
   for(const r of winRows())for(let d=0;d<5;d++){const k=iso(add(r.mon,d));if(ov[k])await setDay(k,baseOf(k))}
   toast("Semua tukaran dikembalikan");
 };
@@ -289,11 +408,12 @@ render();
 async function load(){
   if(busy||drag)return;
   try{
-    const [o,c]=await Promise.all([rest("overrides?select=date,names"),rest("config?select=*&id=eq.1")]);
+    const [o,c,sx]=await Promise.all([rest("overrides?select=date,names"),rest("config?select=*&id=eq.1"),rest("statuses?select=date,name,status").catch(()=>null)]);
     if(busy||drag)return;
     ov={};o.forEach(x=>{ov[x.date]={names:x.names}});
     if(c&&c[0]&&c[0].anchor_monday)cfg={anchorMonday:c[0].anchor_monday,anchorWeek:c[0].anchor_week};
-    $("st").textContent="Tersimpan online. Diperbarui otomatis tiap 8 detik.";render();
+    if(sx){stOK=true;sts={};sx.forEach(x=>{sts[x.date+"|"+x.name]=x.status})}
+    $("st").textContent="Tersimpan online. Diperbarui otomatis tiap 8 detik."+(stOK?"":" Fitur penilaian belum aktif di Supabase.");render();
   }catch(e){$("st").textContent="Gagal memuat data: "+e.message}
 }
 if(ONLINE){load();setInterval(load,8000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()})}
