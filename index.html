@@ -68,6 +68,28 @@ button.act{background:var(--navy);color:var(--bg)}
 .tbn{font-size:12px;color:var(--mute);margin-top:10px}
 .stb{display:flex;flex-direction:column;gap:8px;margin-top:6px}
 .stb button.on{background:var(--navy);color:var(--bg)}
+.cls{margin-top:48px}
+.cls h2{font-size:clamp(28px,5.5vw,42px);font-weight:800;margin:0 0 4px;letter-spacing:-.02em}
+.cwk{font-weight:800;min-width:150px;text-align:center}
+.clw{position:relative;display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:24px;padding-top:22px;margin-top:14px}
+.clw::before{content:"";position:absolute;left:0;right:0;top:20px;height:3px;background:var(--line);border-radius:2px}
+.ck{margin-top:14px}
+.ckh{display:flex;align-items:center;justify-content:space-between;padding:22px 14px 14px;border-radius:12px 12px 0 0}
+.ck.pg .ckh{background:#ffc83d;color:#16365a}
+.ck.sr .ckh{background:#2a6db0;color:#fff}
+.ckh b{font-size:28px;font-weight:800}
+.ckd,.ckb{display:grid;grid-template-columns:repeat(5,28px);gap:6px;justify-items:center;align-items:center}
+.ckd span{font-size:10px;font-weight:800}
+.ckd .td{text-decoration:underline;text-underline-offset:3px}
+.ckr{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;border-bottom:1px solid var(--shadow)}
+.ckr:last-child{border-bottom:0;padding-bottom:14px}
+.ckt{font-size:14px;font-weight:700}
+.cb{width:26px;height:26px;padding:0;border-radius:7px;border:2px solid var(--line);background:var(--card);color:#fff;font-weight:800;font-size:15px;line-height:1}
+.ck.pg .cb.on{background:#ffc83d;border-color:#16365a;color:#16365a}
+.ck.sr .cb.on{background:#2a6db0;border-color:#2a6db0}
+.cb.td{box-shadow:0 0 0 2px #ffd34d}
+.cb.pp{animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
+.ckx{color:var(--mute);font-weight:800}
 @keyframes glow{0%,100%{box-shadow:0 0 0 3px var(--navy),0 0 0 0 #ffd34d00}50%{box-shadow:0 0 0 3px var(--navy),0 0 18px 7px #ffd34daa}}
 @keyframes float{from{transform:translateY(0)}to{transform:translateY(-4px)}}
 
@@ -123,6 +145,12 @@ button:active{transform:scale(.97)}
     <select id="anchor"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
   <button id="rall">Kembalikan semua tukaran</button>
 </div>
+<section class="cls">
+<h2>Daftar Tugas Piket</h2>
+<p class="sub">Centang setiap tugas yang sudah selesai</p>
+<div class="bar"><button id="cprev" aria-label="Minggu sebelumnya">‹</button><span class="cwk" id="cwk"></span><button id="cnext" aria-label="Minggu berikutnya">›</button><button id="cnow">Minggu ini</button><span id="cprog" class="hint" style="margin:0 0 0 8px"></span></div>
+<div class="clw" id="cl"></div>
+</section>
 <div id="st">Memuat…</div>
 </main>
 <div id="stm"><div class="pwb"><h2 id="stt"></h2><p>Pilih hasil piket. Kalau tidak diisi, otomatis dianggap selesai.</p>
@@ -164,6 +192,7 @@ const api={
   put:(k,names)=>call("set_override",{pw:PW,d:k,n:names}),
   del:k=>call("del_override",{pw:PW,d:k}),
   status:(k,n,v)=>call("set_status",{pw:PW,d:k,n,s:v}),
+  check:(k,t,v)=>call("set_check",{pw:PW,d:k,t,v}),
   cfg:c=>call("set_config",{pw:PW,mon:c.anchorMonday,wk:c.anchorWeek})};
 let pwAsk=null;
 function ensurePw(){
@@ -284,6 +313,7 @@ function render(){
   });
   $("anchor").value=String(widx(thisMon)+1);
   renderToday();
+  renderChecks();
   if(first){setTimeout(()=>sh.classList.remove("intro"),1800);first=false}
 }
 
@@ -331,6 +361,50 @@ function renderToday(){
   if(isToday)wrap.append(el("div","tbn",stOK?"Tombol ✓ ⚠ ✗ khusus pemegang password. Kalau tidak diisi, otomatis dianggap selesai.":"Fitur penilaian belum aktif di Supabase."));
   box.append(wrap);
 }
+
+const PAGI=["Sapu bagian dalam","Sapu halaman depan","Pel lantai (ke-1)","Ganti pasir kucing","Isi makan & minum kucing","Lap meja dan area tamu"];
+const SORE=["Bersihkan toilet","Pel lantai (ke-2)","Cuci gelas dan piring","Isi ulang sabun dan tisu","Buang sampah dari tong","Matikan lampu dan AC"];
+const DS=["Sen","Sel","Rab","Kam","Jum"];
+let cks={},ckOK=!ONLINE,coff=0;const ckPop=new Set();
+const ckMon=()=>add(thisMon,coff*7);
+async function setCheck(k,t,v){
+  if(ONLINE&&!(await ensurePw()))return;
+  const key=k+"|"+t,old=!!cks[key];
+  if(v){cks[key]=1;ckPop.add(key);setTimeout(()=>ckPop.delete(key),800)}else delete cks[key];
+  renderChecks();
+  if(!ONLINE)return;
+  busy++;
+  try{await api.check(k,t,v)}
+  catch(e){old?cks[key]=1:delete cks[key];renderChecks();if(!badPw(e))$("st").textContent="Gagal menyimpan centang: "+e.message}
+  finally{busy--}
+}
+function renderChecks(){
+  const box=$("cl");box.replaceChildren();
+  const mon=ckMon(),days=[0,1,2,3,4].map(d=>iso(add(mon,d)));
+  $("cwk").textContent=(coff===0?"Minggu ini · ":"")+fmt(mon)+" – "+fmt(add(mon,4));
+  let done=0,total=0;
+  [["Pagi",PAGI,"p","pg"],["Sore",SORE,"s","sr"]].forEach(([title,tasks,pre,cls])=>{
+    const card=el("div","card ck "+cls),h=el("div","ckh"),dl=el("div","ckd");
+    h.append(el("b",null,title));
+    DS.forEach((x,i)=>dl.append(el("span",days[i]===todayK?"td":"",x)));
+    h.append(dl);card.append(h);
+    tasks.forEach((tx,ti)=>{
+      const tid=pre+ti,row=el("div","ckr"),bx=el("div","ckb");
+      row.append(el("span","ckt",tx));
+      days.forEach((k,di)=>{
+        if(tid==="s4"&&!TRASH[di]){bx.append(el("span","ckx","–"));return}
+        total++;const key=k+"|"+tid,on=!!cks[key];if(on)done++;
+        const b=el("button","cb"+(on?" on":"")+(k===todayK?" td":"")+(ckPop.has(key)?" pp":""),on?"✓":"");
+        b.setAttribute("role","checkbox");b.setAttribute("aria-checked",on?"true":"false");
+        b.setAttribute("aria-label",tx+", "+DAYS[di]);
+        b.onclick=()=>{if(!ckOK){toast("Fitur centang belum aktif di Supabase");return}setCheck(k,tid,!cks[key])};
+        bx.append(b)});
+      row.append(bx);card.append(row)});
+    box.append(card)});
+  $("cprog").textContent=done+" dari "+total+" tugas selesai";
+}
+const goWeek=n=>{coff=n===0?0:coff+n;renderChecks();if(ONLINE)load()};
+$("cprev").onclick=()=>goWeek(-1);$("cnext").onclick=()=>goWeek(1);$("cnow").onclick=()=>goWeek(0);
 
 /* drag & drop (pointer events, works on touch with press-and-hold) */
 let pend=null,drag=null;
@@ -405,13 +479,15 @@ $("rall").onclick=async()=>{
 };
 
 render();
+setInterval(()=>{if(iso(new Date())!==todayK)location.reload()},60000);
 async function load(){
   if(busy||drag)return;
   try{
-    const [o,c,sx]=await Promise.all([rest("overrides?select=date,names"),rest("config?select=*&id=eq.1"),rest("statuses?select=date,name,status").catch(()=>null)]);
+    const [o,c,sx,cx]=await Promise.all([rest("overrides?select=date,names"),rest("config?select=*&id=eq.1"),rest("statuses?select=date,name,status").catch(()=>null),rest("checks?select=date,task&date=gte."+iso(ckMon())+"&date=lte."+iso(add(ckMon(),4))).catch(()=>null)]);
     if(busy||drag)return;
     ov={};o.forEach(x=>{ov[x.date]={names:x.names}});
     if(c&&c[0]&&c[0].anchor_monday)cfg={anchorMonday:c[0].anchor_monday,anchorWeek:c[0].anchor_week};
+    if(cx){ckOK=true;cks={};cx.forEach(x=>{cks[x.date+"|"+x.task]=1})}
     if(sx){stOK=true;sts={};sx.forEach(x=>{sts[x.date+"|"+x.name]=x.status})}
     $("st").textContent="Tersimpan online. Diperbarui otomatis tiap 8 detik."+(stOK?"":" Fitur penilaian belum aktif di Supabase.");render();
   }catch(e){$("st").textContent="Gagal memuat data: "+e.message}
